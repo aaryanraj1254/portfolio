@@ -1,0 +1,7 @@
+node_modules
+dist
+.lhtmp
+lh.json
+*.local
+.DS_Store
+.vite

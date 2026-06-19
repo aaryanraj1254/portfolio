@@ -1,0 +1,250 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Respect users who prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  body {
+    @apply bg-ink-950 text-slate-300 antialiased font-sans;
+  }
+
+  /* Global ambient gradient on a fixed layer — avoids the scroll-repaint cost
+     of `background-attachment: fixed` (a known Lighthouse / jank penalty). */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(60rem 60rem at 80% -10%, rgba(124, 107, 255, 0.1), transparent 60%),
+      radial-gradient(50rem 50rem at -10% 20%, rgba(75, 59, 214, 0.1), transparent 55%);
+  }
+
+  ::selection {
+    background: rgba(124, 107, 255, 0.3);
+    color: #fff;
+  }
+
+  /* Visible, on-brand focus ring for keyboard users */
+  :focus-visible {
+    outline: 2px solid theme("colors.accent.soft");
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Slim accent scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: theme("colors.ink.900");
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(theme("colors.accent.deep"), theme("colors.accent.DEFAULT"));
+    border-radius: 999px;
+    border: 2px solid theme("colors.ink.900");
+  }
+}
+
+@layer components {
+  /* Frosted glass card */
+  .glass {
+    @apply rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl;
+  }
+  .glass-strong {
+    @apply rounded-2xl border border-white/10 bg-white/[0.05] backdrop-blur-2xl;
+  }
+
+  .section {
+    @apply mx-auto w-full max-w-content px-6 md:px-8;
+  }
+
+  /* Accent gradient text — single family, indigo→violet */
+  .text-gradient {
+    @apply bg-gradient-to-r from-accent-soft via-accent to-accent-deep bg-clip-text text-transparent;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-soft;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-200 focus-visible:outline-offset-4;
+  }
+  .btn-primary {
+    /* accent-deep base keeps white text at AA contrast; lighter accent on hover */
+    @apply btn bg-accent-deep text-white shadow-glow-sm hover:bg-accent hover:-translate-y-0.5;
+  }
+  .btn-ghost {
+    @apply btn border border-white/15 bg-white/[0.02] text-slate-200 hover:border-accent/50 hover:bg-white/[0.05];
+  }
+
+  .tech-badge {
+    @apply inline-flex items-center rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.2em] text-accent-soft;
+  }
+
+  /* Subtle moving sheen used on hero cards */
+  .sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%);
+    transform: translateX(-100%);
+  }
+}
+
+/* ---- Hero drifting orbs (compositor-only: transform + opacity) ---- */
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  will-change: transform;
+}
+.orb-a {
+  left: 38%;
+  top: 22%;
+  height: 32rem;
+  width: 32rem;
+  background: radial-gradient(circle, rgba(124, 107, 255, 0.45), transparent 60%);
+  animation: drift-a 18s ease-in-out infinite;
+}
+.orb-b {
+  left: 8%;
+  top: 40%;
+  height: 24rem;
+  width: 24rem;
+  background: radial-gradient(circle, rgba(75, 59, 214, 0.45), transparent 60%);
+  animation: drift-b 22s ease-in-out infinite;
+}
+.orb-c {
+  right: 6%;
+  top: 10%;
+  height: 26rem;
+  width: 26rem;
+  background: radial-gradient(circle, rgba(165, 147, 255, 0.30), transparent 60%);
+  animation: drift-c 26s ease-in-out infinite;
+}
+@keyframes drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-40px, 30px, 0) scale(1.08); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(50px, -24px, 0) scale(1.12); }
+}
+@keyframes drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-30px, 40px, 0) scale(0.92); }
+}
+
+/* ---- Hero entrance (pure CSS, no JS dependency) ----
+   Keeps the above-the-fold LCP text fast: it paints + fades immediately instead
+   of waiting for the async Framer chunk. Reduced-motion users get the final
+   state instantly via the global reduced-motion rule. */
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Hover micro-interactions ---- */
+.card-hover {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover {
+    transform: translateY(-4px);
+    border-color: rgba(124, 107, 255, 0.45);
+    box-shadow: 0 18px 50px -20px rgba(109, 94, 246, 0.5);
+  }
+}
+
+/* Animated gradient underline for inline links */
+.link-underline {
+  background-image: linear-gradient(theme("colors.accent.soft"), theme("colors.accent.soft"));
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  transition: background-size 0.3s ease;
+}
+.link-underline:hover {
+  background-size: 100% 1.5px;
+}
+
+/* ---- Desktop-only custom cursor ---- */
+body.custom-cursor-active {
+  cursor: none;
+}
+body.custom-cursor-active a,
+body.custom-cursor-active button,
+body.custom-cursor-active input,
+body.custom-cursor-active textarea,
+body.custom-cursor-active [role="button"] {
+  cursor: none;
+}
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+}
+.cursor-dot {
+  height: 6px;
+  width: 6px;
+  background: theme("colors.accent.soft");
+}
+.cursor-ring {
+  height: 34px;
+  width: 34px;
+  border: 1.5px solid rgba(165, 147, 255, 0.7);
+  transition: width 0.18s ease, height 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+.cursor-ring.is-hovering {
+  height: 52px;
+  width: 52px;
+  background: rgba(124, 107, 255, 0.12);
+  border-color: rgba(165, 147, 255, 0.9);
+}
